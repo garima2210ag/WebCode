@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import Editor from "@monaco-editor/react";
 import { api } from "../api";
@@ -19,8 +19,16 @@ type Past = { id: number; status: string; runtime_ms: number; created_at: string
 type Tab = "html" | "css" | "js";
 const LANG = { html: "html", css: "css", js: "javascript" } as const;
 
+function label(status: string) {
+  if (status === "ACCEPTED") return "Accepted";
+  if (status === "WRONG_ANSWER") return "Wrong answer";
+  if (status === "PENDING" || status === "RUNNING") return "Judging...";
+  return "Judge error";
+}
+
 export default function Problem() {
   const { slug } = useParams();
+  const alive = useRef(true);
   const [problem, setProblem] = useState<ProblemFull | null>(null);
   const [error, setError] = useState("");
   const [tab, setTab] = useState<Tab>("html");
@@ -31,9 +39,16 @@ export default function Problem() {
   const [submitError, setSubmitError] = useState("");
   const [history, setHistory] = useState<Past[]>([]);
 
+  useEffect(() => {
+    alive.current = true;
+    return () => {
+      alive.current = false;
+    };
+  }, []);
+
   const loadHistory = useCallback(() => {
     api("submissions/mine/" + slug)
-      .then(setHistory)
+      .then((h) => alive.current && setHistory(h))
       .catch(() => {});
   }, [slug]);
 
@@ -69,13 +84,23 @@ export default function Problem() {
     setVerdict(null);
     setSubmitError("");
     try {
-      const v = await api("submissions", { slug, ...code });
-      setVerdict(v);
+      const { id } = await api("submissions", { slug, ...code });
       loadHistory();
+      for (let i = 0; i < 60; i++) {
+        await new Promise((r) => setTimeout(r, 1000));
+        if (!alive.current) return;
+        const v = await api("submissions/" + id);
+        if (v.status !== "PENDING" && v.status !== "RUNNING") {
+          setVerdict(v);
+          loadHistory();
+          return;
+        }
+      }
+      setSubmitError("Judging is taking too long. Check your recent attempts in a moment.");
     } catch (e) {
-      setSubmitError((e as Error).message);
+      if (alive.current) setSubmitError((e as Error).message);
     } finally {
-      setRunning(false);
+      if (alive.current) setRunning(false);
     }
   }
 
@@ -96,9 +121,12 @@ export default function Problem() {
         {verdict && (
           <div className="verdict">
             <h3 className={verdict.status === "ACCEPTED" ? "ok" : "bad"}>
-              {verdict.status === "ACCEPTED" ? "Accepted" : "Wrong answer"}
+              {label(verdict.status)}
               <small> {verdict.runtimeMs} ms</small>
             </h3>
+            {verdict.status === "ERROR" && (
+              <p className="error">Something went wrong on our side. Please try again.</p>
+            )}
             {verdict.results.map((r, i) => (
               <div key={i} className={r.passed ? "test pass" : "test fail"}>
                 <div>
@@ -116,7 +144,7 @@ export default function Problem() {
             {history.map((h) => (
               <div key={h.id} className="hrow">
                 <span className={h.status === "ACCEPTED" ? "ok" : "bad"}>
-                  {h.status === "ACCEPTED" ? "Accepted" : "Wrong answer"}
+                  {label(h.status)}
                 </span>
                 <span>{new Date(h.created_at).toLocaleString()}</span>
               </div>

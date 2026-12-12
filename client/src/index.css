@@ -101,3 +101,32 @@ button.link {
   border: 1px solid #e5e5e5;
   border-radius: 10px;
 }
+
+.submit { margin-left: auto; padding: 6px 18px; }
+.submit:disabled { opacity: 0.5; cursor: wait; }
+.judging { color: #555; }
+.verdict { margin-top: 16px; }
+.verdict h3 { margin: 0 0 8px; }
+.verdict small { font-weight: 400; color: #777; margin-left: 6px; }
+.ok { color: #2e7d32; }
+.bad { color: #c0392b; }
+.test {
+  padding: 8px 12px;
+  border-radius: 8px;
+  margin-bottom: 6px;
+  background: #fff;
+  border: 1px solid #e5e5e5;
+  font-size: 14px;
+}
+.test.pass { border-left: 4px solid #2e7d32; }
+.test.fail { border-left: 4px solid #c0392b; }
+.msg { color: #c0392b; font-size: 13px; margin-top: 4px; }
+.history { margin-top: 20px; }
+.history h4 { margin: 0 0 8px; }
+.hrow {
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+  padding: 6px 0;
+  border-bottom: 1px solid #eee;
+}
