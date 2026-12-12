@@ -36,3 +36,40 @@ button.link {
   font-size: 14px;
 }
 .error { color: #c0392b; margin: 0; font-size: 14px; }
+
+.nav {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 14px 24px;
+  background: #fff;
+  border-bottom: 1px solid #e5e5e5;
+}
+.brand { font-weight: 700; font-size: 18px; color: #111; text-decoration: none; }
+.page { max-width: 720px; margin: 32px auto; padding: 0 16px; }
+.row {
+  display: flex;
+  justify-content: space-between;
+  padding: 14px 16px;
+  background: #fff;
+  border: 1px solid #e5e5e5;
+  border-radius: 10px;
+  margin-bottom: 8px;
+  color: #111;
+  text-decoration: none;
+}
+.row:hover { border-color: #111; }
+.tag {
+  font-size: 13px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: #eef6ee;
+  color: #2e7d32;
+}
+.desc {
+  background: #fff;
+  border: 1px solid #e5e5e5;
+  border-radius: 10px;
+  padding: 16px;
+  white-space: pre-wrap;
+}
