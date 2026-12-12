@@ -73,3 +73,31 @@ button.link {
   padding: 16px;
   white-space: pre-wrap;
 }
+
+.workspace {
+  display: grid;
+  grid-template-columns: 1fr 1.4fr;
+  gap: 16px;
+  padding: 16px 24px;
+  height: calc(100vh - 90px);
+  box-sizing: border-box;
+}
+.left { overflow: auto; }
+.right { display: flex; flex-direction: column; gap: 8px; min-height: 0; }
+.tabs { display: flex; gap: 6px; }
+.tab { background: #fff; color: #555; border: 1px solid #e5e5e5; padding: 6px 14px; }
+.tab.active { background: #111; color: #fff; border-color: #111; }
+.editor-box {
+  flex: 1.2;
+  min-height: 0;
+  border: 1px solid #e5e5e5;
+  border-radius: 10px;
+  overflow: hidden;
+}
+.preview {
+  flex: 1;
+  min-height: 0;
+  background: #fff;
+  border: 1px solid #e5e5e5;
+  border-radius: 10px;
+}
