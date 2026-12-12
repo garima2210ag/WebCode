@@ -19,3 +19,18 @@ CREATE TABLE IF NOT EXISTS problems (
   starter_js TEXT NOT NULL DEFAULT '',
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+
+ALTER TABLE problems ADD COLUMN IF NOT EXISTS test_spec JSONB NOT NULL DEFAULT '[]'::jsonb;
+
+CREATE TABLE IF NOT EXISTS submissions (
+  id SERIAL PRIMARY KEY,
+  user_id INT NOT NULL REFERENCES users(id),
+  problem_id INT NOT NULL REFERENCES problems(id),
+  html TEXT NOT NULL DEFAULT '',
+  css TEXT NOT NULL DEFAULT '',
+  js TEXT NOT NULL DEFAULT '',
+  status TEXT NOT NULL,
+  results JSONB NOT NULL DEFAULT '[]'::jsonb,
+  runtime_ms INT NOT NULL DEFAULT 0,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import Editor from "@monaco-editor/react";
 import { api } from "../api";
@@ -12,6 +12,10 @@ type ProblemFull = {
   starter_js: string;
 };
 
+type TestResult = { name: string; passed: boolean; message?: string };
+type Verdict = { status: string; results: TestResult[]; runtimeMs: number };
+type Past = { id: number; status: string; runtime_ms: number; created_at: string };
+
 type Tab = "html" | "css" | "js";
 const LANG = { html: "html", css: "css", js: "javascript" } as const;
 
@@ -22,15 +26,28 @@ export default function Problem() {
   const [tab, setTab] = useState<Tab>("html");
   const [code, setCode] = useState({ html: "", css: "", js: "" });
   const [preview, setPreview] = useState("");
+  const [running, setRunning] = useState(false);
+  const [verdict, setVerdict] = useState<Verdict | null>(null);
+  const [submitError, setSubmitError] = useState("");
+  const [history, setHistory] = useState<Past[]>([]);
+
+  const loadHistory = useCallback(() => {
+    api("submissions/mine/" + slug)
+      .then(setHistory)
+      .catch(() => {});
+  }, [slug]);
 
   useEffect(() => {
+    setVerdict(null);
+    setSubmitError("");
     api("problems/" + slug)
       .then((p: ProblemFull) => {
         setProblem(p);
         setCode({ html: p.starter_html, css: p.starter_css, js: p.starter_js });
       })
       .catch((e) => setError(e.message));
-  }, [slug]);
+    loadHistory();
+  }, [slug, loadHistory]);
 
   useEffect(() => {
     const t = setTimeout(() => {
@@ -47,6 +64,21 @@ export default function Problem() {
     return () => clearTimeout(t);
   }, [code]);
 
+  async function submit() {
+    setRunning(true);
+    setVerdict(null);
+    setSubmitError("");
+    try {
+      const v = await api("submissions", { slug, ...code });
+      setVerdict(v);
+      loadHistory();
+    } catch (e) {
+      setSubmitError((e as Error).message);
+    } finally {
+      setRunning(false);
+    }
+  }
+
   if (error) return <div className="page"><p className="error">{error}</p></div>;
   if (!problem) return <div className="page">Loading...</div>;
 
@@ -57,6 +89,40 @@ export default function Problem() {
         <h2>{problem.title}</h2>
         <span className="tag">{problem.difficulty}</span>
         <p className="desc">{problem.description}</p>
+
+        {running && <p className="judging">Judging your code...</p>}
+        {submitError && <p className="error">{submitError}</p>}
+
+        {verdict && (
+          <div className="verdict">
+            <h3 className={verdict.status === "ACCEPTED" ? "ok" : "bad"}>
+              {verdict.status === "ACCEPTED" ? "Accepted" : "Wrong answer"}
+              <small> {verdict.runtimeMs} ms</small>
+            </h3>
+            {verdict.results.map((r, i) => (
+              <div key={i} className={r.passed ? "test pass" : "test fail"}>
+                <div>
+                  {r.passed ? "\u2713" : "\u2717"} {r.name}
+                </div>
+                {!r.passed && r.message && <div className="msg">{r.message}</div>}
+              </div>
+            ))}
+          </div>
+        )}
+
+        {history.length > 0 && (
+          <div className="history">
+            <h4>Your recent attempts</h4>
+            {history.map((h) => (
+              <div key={h.id} className="hrow">
+                <span className={h.status === "ACCEPTED" ? "ok" : "bad"}>
+                  {h.status === "ACCEPTED" ? "Accepted" : "Wrong answer"}
+                </span>
+                <span>{new Date(h.created_at).toLocaleString()}</span>
+              </div>
+            ))}
+          </div>
+        )}
       </section>
 
       <section className="right">
@@ -70,6 +136,9 @@ export default function Problem() {
               {t.toUpperCase()}
             </button>
           ))}
+          <button className="submit" onClick={submit} disabled={running}>
+            {running ? "Judging..." : "Submit"}
+          </button>
         </div>
 
         <div className="editor-box">
@@ -87,4 +156,3 @@ export default function Problem() {
     </div>
   );
 }
-
